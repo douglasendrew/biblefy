@@ -24,20 +24,28 @@ const analyzeStudy = async (query, version = 'NVI') => {
     Estrutura obrigatória:
     {
       "title": "Título do Estudo",
-      "summary": "Resumo geral focado no tema/versículo ${query} sob uma perspectiva bíblica (máximo 400 caracteres).",
+      "summary": "Uma síntese teológica profunda e inspiradora sobre o tema/versículo ${query}. Deve ser um texto pastoral, denso, que conecte os pontos principais do estudo como uma breve introdução devocional ou pregação (mínimo 600, máximo 1500 caracteres).",
       "steps": [
-        { "title": "Contexto", "content": "Análise histórica e literária específica de ${query}..." },
-        { "title": "Exegese", "content": "Análise do texto original e gramática de ${query}..." },
-        { "title": "Hermenêutica", "content": "Princípios de interpretação de ${query}..." },
-        { "title": "Teologia", "content": "Implicações doutrinárias de ${query}..." },
-        { "title": "Aplicação", "content": "Como aplicar ${query} hoje..." }
+        { "title": "Contexto", "content": "Análise profunda da situação histórica, cultural e literária de ${query}..." },
+        { "title": "Exegese", "content": "Estudo detalhado das palavras no original (Hebraico/Grego) e estrutura textual de ${query}..." },
+        { "title": "Hermenêutica", "content": "Princípios de interpretação e como o sentido original de ${query} se traduz para a realidade bíblica..." },
+        { "title": "Teologia", "content": "As grandes verdades doutrinárias e o caráter de Deus revelados através de ${query}..." },
+        { "title": "Aplicação", "content": "Diretrizes práticas, éticas e espirituais para a vida do cristão hoje baseadas em ${query}..." }
       ],
       "relatedVerses": [
-        { "id": 1, "reference": "Livro Cap:Ver", "text": "Texto do versículo na versão ${version}..." },
-        { "id": 2, "reference": "Livro Cap:Ver", "text": "Texto do versículo na versão ${version}..." },
-        { "id": 3, "reference": "Livro Cap:Ver", "text": "Texto do versículo na versão ${version}..." }
+        { 
+          "id": 1, 
+          "reference": "Referência 1", 
+          "author": "Nome do Autor (ex: Paulo, Davi, Moisés)",
+          "text": "Texto completo..." 
+        },
+        { "id": "...", "reference": "...", "author": "...", "text": "..." }
       ]
     }
+    
+    IMPORTANTE: Inclua quantos versículos forem necessários para mapear o tema de forma abrangente (não se limite a 3). Cada versículo deve conter o autor humano tradicionalmente atribuído ao livro ou trecho.
+    
+    ESTILO: Use um tom de erudito bíblico que é ao mesmo tempo apaixonado pela Palavra. Evite descrições clínicas como 'esta análise trata de...'. Em vez disso, entre direto no assunto: 'O texto de ${query} nos revela...'.
     
     Atenção: Não inclua introduções, conclusões ou textos fora do JSON.
     `;
@@ -59,6 +67,10 @@ const analyzeStudy = async (query, version = 'NVI') => {
                 'Content-Type': 'application/json'
             }
         });
+
+        if (!response.data?.choices?.[0]?.message?.content) {
+            throw new Error('A API não retornou conteúdo. Tente novamente.');
+        }
 
         const content = response.data.choices[0].message.content;
         try {

@@ -70,21 +70,30 @@
             <span class="card-icon-wrap"><GitBranch :size="18" /></span>
             <h2 class="card-title">Conexões das Escrituras</h2>
           </div>
-          <div class="verse-graph">
-            <div
-              v-for="(v, index) in analysis.relatedVerses"
-              :key="v.id"
-              class="verse-flow-item"
-            >
-              <div class="verse-node">
-                <span class="verse-ref">{{ v.reference }}</span>
-                <p class="verse-text">{{ v.text }}</p>
-              </div>
+          <div class="verse-graph-container">
+            <div class="verse-graph">
               <div
-                v-if="index < analysis.relatedVerses.length - 1"
-                class="verse-arrow"
+                v-for="(v, index) in analysis.relatedVerses"
+                :key="v.id"
+                class="verse-flow-item"
               >
-                <ArrowRight :size="18" />
+                <div class="verse-node">
+                  <div class="verse-header">
+                    <span class="verse-ref">{{ v.reference }}</span>
+                    <span class="verse-author" v-if="v.author">{{ v.author }}</span>
+                  </div>
+                  <p class="verse-text">{{ v.text }}</p>
+                  
+                  <div class="verse-overlay" v-if="v.text.length > 150" @click="openVerseModal(v)">
+                    <span class="read-more">Ler tudo</span>
+                  </div>
+                </div>
+                <div
+                  v-if="index < analysis.relatedVerses.length - 1"
+                  class="verse-arrow"
+                >
+                  <ArrowRight :size="18" />
+                </div>
               </div>
             </div>
           </div>
@@ -112,6 +121,22 @@
       </div>
 
     </main>
+
+    <!-- Verse Modal -->
+    <Transition name="fade">
+      <div v-if="showVerseModal" class="modal-overlay" @click.self="showVerseModal = false">
+        <div class="modal-card glass" v-motion-pop>
+          <button class="modal-close" @click="showVerseModal = false">×</button>
+          <div class="verse-header">
+            <span class="verse-ref">{{ selectedVerseForModal?.reference }}</span>
+            <span class="verse-author">{{ selectedVerseForModal?.author }}</span>
+          </div>
+          <div class="modal-body">
+            <p class="verse-text-full">{{ selectedVerseForModal?.text }}</p>
+          </div>
+        </div>
+      </div>
+    </Transition>
   </div>
 </template>
 
@@ -131,6 +156,14 @@ const analysis = ref<any>(null);
 const newQuery = ref('');
 const selectedVersion = ref(props.v || 'NVI');
 const versions = ['ARC', 'ARA', 'NVI', 'NAA', 'NTLH'];
+
+const showVerseModal = ref(false);
+const selectedVerseForModal = ref<any>(null);
+
+const openVerseModal = (v: any) => {
+  selectedVerseForModal.value = v;
+  showVerseModal.value = true;
+};
 
 const stepLabels = ['Contexto', 'Exegese', 'Hermenêutica', 'Teologia', 'Aplicação'];
 // Lucide icon components for each step
@@ -381,12 +414,42 @@ watch(selectedVersion, (ver) => { if (props.query) fetchAnalysis(props.query, ve
 }
 
 /* ── Verse Graph ─────────────────────────── */
+.verse-graph-container {
+  position: relative;
+  width: 100%;
+}
+
 .verse-graph {
   display: flex;
-  align-items: flex-start;
-  gap: 1rem;
+  align-items: stretch;
+  gap: 1.5rem;
   overflow-x: auto;
-  padding-bottom: 0.5rem;
+  padding: 1rem 0.5rem 1.5rem 0.5rem;
+  margin: 0 -0.5rem;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  /* Esconde scrollbar padrão em alguns browsers */
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-hover) transparent;
+}
+
+.verse-graph::-webkit-scrollbar {
+  height: 5px;
+}
+
+.verse-graph::-webkit-scrollbar-track {
+  background: var(--accent-ghost);
+  border-radius: 10px;
+}
+
+.verse-graph::-webkit-scrollbar-thumb {
+  background: var(--border-hover);
+  border-radius: 10px;
+  transition: background 0.2s;
+}
+
+.verse-graph::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-muted);
 }
 
 .verse-flow-item {
@@ -400,37 +463,152 @@ watch(selectedVersion, (ver) => { if (props.query) fetchAnalysis(props.query, ve
   background: var(--bg-elevated);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 1.125rem 1.25rem;
+  padding: 1.125rem 1.25rem 2.5rem; /* Mais padding em baixo para o botão */
   min-width: 220px;
   max-width: 260px;
+  width: 260px;
+  max-height: 300px; /* Limite de altura */
+  min-height: 180px;
+  display: flex;
+  flex-direction: column;
   transition: var(--transition);
+  position: relative;
+  overflow: hidden;
 }
+
 .verse-node:hover {
   border-color: var(--border-hover);
   background: var(--bg-subtle);
 }
 
+.verse-overlay {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 100px;
+  background: linear-gradient(transparent, var(--bg-elevated) 80%);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 0.75rem;
+  cursor: pointer;
+  transition: var(--transition);
+  z-index: 2;
+}
+
+.verse-node:hover .verse-overlay {
+  background: linear-gradient(transparent, var(--bg-subtle) 80%);
+}
+
+.read-more {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  background: var(--bg-base);
+  padding: 0.35rem 0.75rem;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+}
+
+/* ── Modal ───────────────────────────────── */
+.modal-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.85);
+  backdrop-filter: blur(8px);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 600px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hover);
+  border-radius: var(--radius-lg);
+  padding: 2.5rem;
+  position: relative;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+
+.modal-close {
+  position: absolute;
+  top: 1.25rem;
+  right: 1.25rem;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 1.5rem;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.modal-close:hover { color: var(--text-primary); }
+
+.verse-text-full {
+  font-size: 1.1rem;
+  line-height: 1.8;
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
 .summary-card {
   border-left: 4px solid var(--accent);
   background: linear-gradient(135deg, var(--bg-surface) 0%, var(--bg-elevated) 100%);
+  position: relative;
+  overflow: hidden;
+}
+
+.summary-card::after {
+  content: '"';
+  position: absolute;
+  top: 10px;
+  right: 20px;
+  font-family: 'Playfair Display', serif;
+  font-size: 8rem;
+  color: var(--accent-ghost);
+  line-height: 1;
+  pointer-events: none;
 }
 
 .summary-content {
-  font-size: 1.15rem;
+  font-size: 1.2rem;
   color: var(--text-primary);
-  line-height: 1.8;
+  line-height: 1.85;
   font-style: italic;
   font-family: 'Playfair Display', serif;
+  position: relative;
+  z-index: 1;
+  white-space: pre-line; /* Mantém quebras de linha se a IA enviar */
+}
+
+.verse-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-bottom: 0.875rem;
 }
 
 .verse-ref {
   display: block;
   font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  letter-spacing: 0.03em;
+  font-weight: 800;
   text-transform: uppercase;
-  margin-bottom: 0.5rem;
+  letter-spacing: 0.05em;
+  color: var(--text-primary);
+}
+
+.verse-author {
+  font-size: 0.7rem;
+  color: var(--accent-muted);
+  font-weight: 500;
+  text-transform: capitalize;
 }
 
 .verse-text {
